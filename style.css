@@ -14,13 +14,22 @@ body {
   gap: 18px;
 }
 
+main {
+  display: grid;
+  grid-template-columns: minmax(280px, 430px) minmax(360px, 500px);
+  align-items: start;
+  justify-content: center;
+  gap: 18px;
+  width: min(100%, 966px);
+}
+
 .panel {
   background: #f6f3ea;
   border: 2px solid #2b4c3b;
   border-radius: 10px;
   padding: 18px 20px;
   width: 100%;
-  max-width: 430px;
+  max-width: none;
 }
 
 h1 {
@@ -49,6 +58,7 @@ h1 {
   gap: 5px;
   cursor: pointer;
   user-select: none;
+  touch-action: manipulation;
 }
 
 .die-face {
@@ -67,6 +77,11 @@ h1 {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.die:focus-visible .die-face {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
 .die:hover:not(.rolling) .die-face {
@@ -170,6 +185,32 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.score-choice {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.score-choice:hover:not(:disabled),
+.score-choice:focus-visible {
+  background: transparent;
+  outline: 2px solid #1b3b2b;
+  outline-offset: 1px;
+}
+
+.score-choice[aria-disabled="true"] {
+  cursor: default;
+}
+
 button.secondary {
   background: #e5e1d5;
   color: #222;
@@ -236,10 +277,15 @@ table {
   font-size: 14px;
 }
 
-th,
 td {
   padding: 6px 8px;
   border-bottom: 1px solid #ddd7c5;
+}
+
+th {
+  padding: 3px 8px;
+  font-weight: 400;
+  text-align: left;
 }
 
 td:last-child {
@@ -257,14 +303,9 @@ tr.sec td {
   text-align: left;
 }
 
-tr.row {
-  cursor: pointer;
-}
-
 tr.row:hover:not(.done),
-tr.row:focus-visible:not(.done) {
+tr.row:focus-within:not(.done) {
   background: #ece5cf;
-  outline: none;
 }
 
 tr.row:not(.done) td:last-child {
@@ -278,6 +319,10 @@ tr.row.best-pick:not(.done) {
 
 tr.row.best-pick:not(.done) td:last-child {
   color: #1e6b38;
+  font-weight: 700;
+}
+
+tr.row.best-pick:not(.done) .score-choice {
   font-weight: 700;
 }
 
@@ -344,4 +389,87 @@ footer {
   color: #b8c9bf;
   font-size: 12px;
   text-align: center;
+}
+
+@media (max-width: 720px) {
+  body {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+  }
+
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 500px;
+    gap: 12px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .score-choice {
+    min-height: 44px;
+  }
+
+  .controls button {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+
+  .top-bar button {
+    min-height: 44px;
+  }
+
+  .die-face {
+    width: clamp(48px, 13vw, 60px);
+    height: clamp(48px, 13vw, 60px);
+  }
+}
+
+@media (max-width: 380px) {
+  body {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .dice {
+    gap: 4px;
+  }
+
+  .die-face {
+    width: 44px;
+    height: 44px;
+  }
+
+  .die span {
+    font-size: 9px;
+  }
+
+  table {
+    font-size: 13px;
+  }
+
+  th,
+  td {
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+
+  .score-choice {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -118,7 +118,7 @@ function load() {
     if (Array.isArray(s.held) && s.held.length === 5) held = s.held.map(Boolean);
     if (typeof s.rollsLeft === "number") rollsLeft = s.rollsLeft;
     rolled = Boolean(s.rolled);
-    isNewBest = Boolean(s.isNewBest);
+    isNewBest = Boolean(s.isNewBest) && CATS.every(c => scores[c] !== null);
     undoState = s.undoState || null;
   } catch (_) {}
 }
@@ -226,6 +226,7 @@ function renderDice(popIndex = -1) {
       dieFaces[i].innerHTML = createDieSVG(value, i);
       renderedValues[i] = value;
     }
+    el.setAttribute("aria-label", `Die ${i + 1}, showing ${value}${isHeld ? ", held" : ""}`);
     if (renderedHeld[i] !== isHeld) {
       el.classList.toggle("held", isHeld);
       el.setAttribute("aria-pressed", String(isHeld));
@@ -282,7 +283,14 @@ function renderScorecard() {
     const isDone = scores[c] !== null;
     row.classList.toggle("done", isDone);
     row.classList.toggle("best-pick", !isDone && c === bestCat);
-    row.setAttribute("aria-disabled", isDone || !rolled || rolling ? "true" : "false");
+    const choice = row.querySelector(".score-choice");
+    choice.disabled = isDone || !rolled || rolling;
+    choice.setAttribute("aria-disabled", isDone || !rolled || rolling ? "true" : "false");
+    choice.setAttribute("aria-label", `${choice.textContent}: ${
+      isDone ? `${scores[c]} points, already scored` :
+      rolled ? `${pointsByCategory[c]} points, select to score` :
+      "not available until dice are rolled"
+    }`);
 
     if (isDone) {
       cell.textContent = scores[c];
@@ -299,7 +307,7 @@ function renderScorecard() {
   renderBonusPreview(null);
   $("total").textContent = total;
 
-  if (total > best) {
+  if (CATS.every(c => scores[c] !== null) && total > best) {
     best = total;
     isNewBest = true;
     localStorage.setItem(BEST_KEY, best);
@@ -505,24 +513,18 @@ function toggleSound() {
 }
 
 function moveCategoryFocus(delta) {
-  const rows = [...document.querySelectorAll("tr.row")].filter(r => !r.classList.contains("done"));
-  if (!rows.length) return;
-  const activeIdx = rows.indexOf(document.activeElement);
+  const choices = [...document.querySelectorAll("tr.row:not(.done) .score-choice:not(:disabled)")];
+  if (!choices.length) return;
+  const activeIdx = choices.indexOf(document.activeElement);
   const nextIdx = activeIdx === -1
-    ? (delta > 0 ? 0 : rows.length - 1)
-    : (activeIdx + delta + rows.length) % rows.length;
-  rows[nextIdx].focus();
+    ? (delta > 0 ? 0 : choices.length - 1)
+    : (activeIdx + delta + choices.length) % choices.length;
+  choices[nextIdx].focus();
 }
 
 document.querySelectorAll("tr.row").forEach(r => {
   const cat = r.dataset.c;
-  r.onclick = () => pickCat(cat);
-  r.onkeydown = e => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      pickCat(cat);
-    }
-  };
+  r.querySelector(".score-choice").onclick = () => pickCat(cat);
   r.onmouseenter = () => {
     if (scores[cat] === null && UPPER.includes(cat) && rolled && !rolling) {
       r.classList.add("preview-bonus");
@@ -533,13 +535,13 @@ document.querySelectorAll("tr.row").forEach(r => {
     r.classList.remove("preview-bonus");
     renderBonusPreview(null);
   };
-  r.onfocus = () => {
+  r.onfocusin = () => {
     if (scores[cat] === null && UPPER.includes(cat) && rolled && !rolling) {
       r.classList.add("preview-bonus");
       renderBonusPreview(cat);
     }
   };
-  r.onblur = () => {
+  r.onfocusout = () => {
     r.classList.remove("preview-bonus");
     renderBonusPreview(null);
   };
@@ -551,7 +553,8 @@ $("soundBtn").onclick = toggleSound;
 
 document.addEventListener("keydown", e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === "Space" && document.activeElement?.getAttribute("role") !== "button") {
+  const isInteractiveTarget = e.target.closest("button, [role='button'], a, input, select, textarea");
+  if (e.code === "Space" && !isInteractiveTarget) {
     e.preventDefault();
     CATS.every(c => scores[c] !== null) ? startFreshGame() : roll();
   } else if (e.key >= "1" && e.key <= "5") {

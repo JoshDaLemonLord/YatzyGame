@@ -22,6 +22,7 @@ Open `index.html` in a browser, or visit the [GitHub Pages site](https://joshdal
 - Personal best and game progress saved locally
 - Restart confirmation and undo support
 - Mouse, touch, and keyboard navigation
+- Responsive mobile layout, accessible score controls, and reduced-motion support
 - Optional sound effects
 
 ## Development
