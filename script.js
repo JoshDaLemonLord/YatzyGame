@@ -32,6 +32,11 @@ let confirmReset = false;
 let resetTimer = null;
 let audioCtx = null;
 let renderedValues = [null, null, null, null, null];
+let renderedHeld = [null, null, null, null, null];
+let renderedRolling = null;
+let diceElements = [];
+let dieFaces = [];
+let dieLabels = [];
 
 function createDieSVG(value, index) {
   const uid = `d${index}_${value}`;
@@ -158,13 +163,13 @@ function scoreFor(cat, d) {
   return 0;
 }
 
-function getBestOpenCategory() {
+function getBestOpenCategory(pointsByCategory = null) {
   if (!rolled) return null;
   let bestCat = null;
   let maxPts = 0;
   for (const c of CATS) {
     if (scores[c] !== null) continue;
-    const pts = scoreFor(c, dice);
+    const pts = pointsByCategory ? pointsByCategory[c] : scoreFor(c, dice);
     if (pts > maxPts) {
       maxPts = pts;
       bestCat = c;
@@ -179,46 +184,60 @@ function getUpperSum() {
 
 function ensureDiceMounted() {
   const container = $("dice");
-  if (container.children.length === 5) return;
+  if (container.children.length !== 5) {
+    container.innerHTML = Array.from({ length: 5 }, (_, i) => `
+      <div class="die" data-i="${i}" role="button" tabindex="0" aria-pressed="false">
+        <div class="die-face"></div>
+        <span>${i + 1}</span>
+      </div>
+    `).join("");
 
-  container.innerHTML = Array.from({ length: 5 }, (_, i) => `
-    <div class="die" data-i="${i}" role="button" tabindex="0" aria-pressed="false">
-      <div class="die-face"></div>
-      <span>${i + 1}</span>
-    </div>
-  `).join("");
+    container.querySelectorAll(".die").forEach(el => {
+      const idx = +el.dataset.i;
+      el.onclick = () => toggleHold(idx);
+      el.onkeydown = e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleHold(idx);
+        }
+      };
+    });
+    renderedValues.fill(null);
+    renderedHeld.fill(null);
+    renderedRolling = null;
+  }
 
-  container.querySelectorAll(".die").forEach(el => {
-    const idx = +el.dataset.i;
-    el.onclick = () => toggleHold(idx);
-    el.onkeydown = e => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        toggleHold(idx);
-      }
-    };
-  });
+  if (diceElements.length !== 5 || diceElements[0]?.parentElement !== container) {
+    diceElements = Array.from(container.children);
+    dieFaces = diceElements.map(el => el.querySelector(".die-face"));
+    dieLabels = diceElements.map(el => el.querySelector("span"));
+  }
 }
 
 function renderDice(popIndex = -1) {
   ensureDiceMounted();
-  const els = document.querySelectorAll("#dice .die");
 
-  els.forEach((el, i) => {
-    const v = dice[i];
-    if (renderedValues[i] !== v) {
-      el.querySelector(".die-face").innerHTML = createDieSVG(v, i);
-      renderedValues[i] = v;
+  for (let i = 0; i < diceElements.length; i++) {
+    const el = diceElements[i];
+    const value = dice[i];
+    const isHeld = Boolean(held[i]);
+
+    if (renderedValues[i] !== value) {
+      dieFaces[i].innerHTML = createDieSVG(value, i);
+      renderedValues[i] = value;
     }
+    if (renderedHeld[i] !== isHeld) {
+      el.classList.toggle("held", isHeld);
+      el.setAttribute("aria-pressed", String(isHeld));
+      dieLabels[i].textContent = isHeld ? `${i + 1} • HELD` : `${i + 1}`;
+      renderedHeld[i] = isHeld;
+    }
+    if (renderedRolling !== rolling) el.classList.toggle("rolling", rolling);
+  }
+  renderedRolling = rolling;
 
-    el.classList.toggle("held", Boolean(held[i]));
-    el.classList.toggle("rolling", rolling);
-    el.setAttribute("aria-pressed", String(Boolean(held[i])));
-    el.querySelector("span").textContent = held[i] ? `${i + 1} • HELD` : `${i + 1}`;
-  });
-
-  if (popIndex !== -1 && els[popIndex]) {
-    const target = els[popIndex];
+  if (popIndex !== -1 && diceElements[popIndex]) {
+    const target = diceElements[popIndex];
     target.classList.remove("pop");
     void target.offsetWidth;
     target.classList.add("pop");
@@ -251,7 +270,10 @@ function renderBonusPreview(previewCat = null) {
 }
 
 function renderScorecard() {
-  const bestCat = getBestOpenCategory();
+  const pointsByCategory = rolled
+    ? Object.fromEntries(CATS.map(c => [c, scoreFor(c, dice)]))
+    : null;
+  const bestCat = getBestOpenCategory(pointsByCategory);
   let upperSum = 0, total = 0;
 
   for (const c of CATS) {
@@ -267,7 +289,7 @@ function renderScorecard() {
       total += scores[c];
       if (UPPER.includes(c)) upperSum += scores[c];
     } else {
-      cell.textContent = rolled ? scoreFor(c, dice) : "-";
+      cell.textContent = rolled ? pointsByCategory[c] : "-";
     }
   }
 
