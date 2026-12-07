@@ -191,23 +191,36 @@ button:disabled {
   min-height: 36px;
   padding: 4px 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: 400;
+  opacity: 1;
   text-align: left;
   touch-action: manipulation;
+  box-shadow: none;
+  appearance: none;
 }
 
 .score-choice:hover:not(:disabled),
 .score-choice:focus-visible {
   background: transparent;
-  outline: 2px solid #1b3b2b;
-  outline-offset: 1px;
+  color: #1b3b2b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.score-choice:focus-visible {
+  outline: none;
 }
 
 .score-choice[aria-disabled="true"] {
+  cursor: default;
+}
+
+.score-choice:disabled {
+  opacity: 1;
   cursor: default;
 }
 
@@ -277,6 +290,10 @@ table {
   font-size: 14px;
 }
 
+.score-panel table {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
 td {
   padding: 6px 8px;
   border-bottom: 1px solid #ddd7c5;
@@ -295,17 +312,20 @@ td:last-child {
 }
 
 tr.sec td {
-  background: #1b3b2b;
-  color: #fff;
+  background: transparent;
+  color: #1b3b2b;
   font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   text-align: left;
+  border-bottom: 2px solid #8b8068;
+  padding-top: 12px;
 }
 
 tr.row:hover:not(.done),
 tr.row:focus-within:not(.done) {
-  background: #ece5cf;
+  background: transparent;
 }
 
 tr.row:not(.done) td:last-child {
@@ -314,29 +334,36 @@ tr.row:not(.done) td:last-child {
 }
 
 tr.row.best-pick:not(.done) {
-  background: #e3f1e7;
+  background: transparent;
 }
 
 tr.row.best-pick:not(.done) td:last-child {
-  color: #1e6b38;
+  color: #1b3b2b;
   font-weight: 700;
 }
 
 tr.row.best-pick:not(.done) .score-choice {
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 tr.row.preview-bonus:not(.done) {
-  background: #fff1dc;
+  background: transparent;
+}
+
+tr.row.preview-bonus:not(.done) .score-choice {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 tr.done {
   cursor: default;
-  background: #e9e4d5;
+  background: transparent;
 }
 
 tr.sub td {
-  background: #ede8d8;
+  background: #efeadc;
   font-weight: 600;
 }
 
@@ -359,7 +386,7 @@ tr.total td {
 .progress > div {
   height: 100%;
   width: 0;
-  background: #d9822b;
+  background: #8b8068;
   transition: width 0.2s ease, background 0.2s ease;
 }
 
@@ -368,7 +395,7 @@ tr.total td {
 }
 
 .progress.preview > div {
-  background: #c26d1f;
+  background: #a68a54;
 }
 
 .summary {
