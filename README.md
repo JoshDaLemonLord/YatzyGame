@@ -28,3 +28,4 @@ Open `index.html` in a browser, or visit the [GitHub Pages site](https://joshdal
 ## Development
 
 The app has no build step or dependencies. Serve or open the repository root, then load `index.html`.
+Run the score-engine tests with `node --test`.

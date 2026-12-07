@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1b3b2b">
   <title>Yatzy</title>
-  <link rel="stylesheet" href="style.css?v=20261207">
+  <link rel="stylesheet" href="style.css?v=20261207-2">
 </head>
 <body>
 
@@ -15,7 +15,7 @@
         <h1>Yatzy</h1>
         <button id="soundBtn" class="secondary small" type="button" aria-pressed="false">Sound: On</button>
       </div>
-      <div id="info" class="info" aria-live="polite">Roll to start your turn • Rolls left: 3</div>
+      <div id="info" class="info" role="status" aria-live="polite" aria-atomic="true">Roll to start your turn • Rolls left: 3</div>
       <div id="dice" class="dice" aria-label="Dice"></div>
       <div class="controls">
         <button id="rollBtn" type="button">Roll Dice</button>
@@ -32,6 +32,7 @@
         <span id="best" class="badge">Best: 0</span>
       </div>
       <table>
+        <caption class="visually-hidden">Yatzy score categories, available points, and final scores.</caption>
         <tr class="sec"><td colspan="2">Upper Section</td></tr>
         <tr class="row" data-c="ones"><th scope="row"><button class="score-choice" type="button" data-c="ones">Ones</button></th><td id="s-ones">-</td></tr>
         <tr class="row" data-c="twos"><th scope="row"><button class="score-choice" type="button" data-c="twos">Twos</button></th><td id="s-twos">-</td></tr>
@@ -67,6 +68,8 @@
 
   <footer>2026 • JoshDaLemonLord</footer>
 
+  <script src="scoring.js"></script>
+  <script src="storage.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
