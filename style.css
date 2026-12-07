@@ -186,21 +186,20 @@ button:disabled {
 }
 
 .score-choice {
+  all: unset;
   display: block;
+  box-sizing: border-box;
   width: 100%;
   min-height: 36px;
   padding: 4px 0;
-  border: 0;
-  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: 400;
   opacity: 1;
   text-align: left;
+  cursor: pointer;
   touch-action: manipulation;
-  box-shadow: none;
-  appearance: none;
 }
 
 .score-choice:hover:not(:disabled),
