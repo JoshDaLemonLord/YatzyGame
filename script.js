@@ -1,10 +1,3 @@
-const CATS = Object.freeze([
-  "ones", "twos", "threes", "fours", "fives", "sixes",
-  "onePair", "twoPairs", "threeKind", "fourKind",
-  "smallStraight", "largeStraight", "fullHouse", "chance", "yatzy"
-]);
-const UPPER = Object.freeze(CATS.slice(0, 6));
-
 const BEST_KEY = "yatzy_best_v1";
 const SAVE_KEY = "yatzy_save_v1";
 const MUTE_KEY = "yatzy_muted_v1";
@@ -16,216 +9,16 @@ const PIP_LAYOUTS = {
   5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
   6: [[28, 25], [72, 25], [28, 50], [72, 50], [28, 75], [72, 75]]
 };
+const CATS = [
+  "ones", "twos", "threes", "fours", "fives", "sixes",
+  "onePair", "twoPairs", "threeKind", "fourKind",
+  "smallStraight", "largeStraight", "fullHouse", "chance", "yatzy"
+];
+const UPPER = CATS.slice(0, 6);
 
 const $ = id => document.getElementById(id);
 
-function isValidDice(dice) {
-  return Array.isArray(dice) && dice.length === 5 &&
-    dice.every(value => Number.isInteger(value) && value >= 1 && value <= 6);
-}
-
-function scoreFor(cat, dice) {
-  if (!isValidDice(dice)) throw new TypeError("A Yatzy hand must contain five dice valued 1 through 6.");
-  const cnt = Array(7).fill(0);
-  let sum = 0;
-  for (const value of dice) {
-    cnt[value]++;
-    sum += value;
-  }
-
-  const idx = UPPER.indexOf(cat);
-  if (idx !== -1) return cnt[idx + 1] * (idx + 1);
-
-  if (cat === "onePair") {
-    for (let i = 6; i >= 1; i--) if (cnt[i] >= 2) return i * 2;
-    return 0;
-  }
-  if (cat === "twoPairs") {
-    const pairs = [];
-    for (let i = 6; i >= 1; i--) if (cnt[i] >= 2) pairs.push(i);
-    return pairs.length >= 2 ? pairs[0] * 2 + pairs[1] * 2 : 0;
-  }
-  if (cat === "threeKind") {
-    for (let i = 6; i >= 1; i--) if (cnt[i] >= 3) return i * 3;
-    return 0;
-  }
-  if (cat === "fourKind") {
-    for (let i = 6; i >= 1; i--) if (cnt[i] >= 4) return i * 4;
-    return 0;
-  }
-  if (cat === "smallStraight") return [1, 2, 3, 4, 5].every(n => cnt[n] === 1) ? 15 : 0;
-  if (cat === "largeStraight") return [2, 3, 4, 5, 6].every(n => cnt[n] === 1) ? 20 : 0;
-  if (cat === "fullHouse") {
-    let three = 0, pair = 0;
-    for (let i = 1; i <= 6; i++) {
-      if (cnt[i] === 3) three = i;
-      if (cnt[i] === 2) pair = i;
-    }
-    return three && pair ? three * 3 + pair * 2 : 0;
-  }
-  if (cat === "chance") return sum;
-  if (cat === "yatzy") return cnt.some(n => n === 5) ? 50 : 0;
-  return 0;
-}
-
-function getUpperBonus(upperTotal) {
-  return upperTotal >= 63 ? 50 : 0;
-}
-
-function isGameComplete(scores) {
-  return CATS.every(category => scores[category] !== null);
-}
-
-function shouldUpdateBest(scores, total, best) {
-  return isGameComplete(scores) && total > best;
-}
-
-function isValidSavedScore(category, value) {
-  if (!Number.isInteger(value) || value < 0) return false;
-  const upperIndex = UPPER.indexOf(category);
-  if (upperIndex !== -1) {
-    const face = upperIndex + 1;
-    return value <= face * 5 && value % face === 0;
-  }
-  if (category === "onePair") return value === 0 || (value >= 2 && value <= 12 && value % 2 === 0);
-  if (category === "twoPairs") return value === 0 || [6, 8, 10, 12, 14, 16, 18, 20, 22].includes(value);
-  if (category === "threeKind") return value <= 18 && value % 3 === 0;
-  if (category === "fourKind") return value <= 24 && value % 4 === 0;
-  if (category === "smallStraight") return value === 0 || value === 15;
-  if (category === "largeStraight") return value === 0 || value === 20;
-  if (category === "fullHouse") {
-    if (value === 0) return true;
-    for (let threeFace = 1; threeFace <= 6; threeFace++) {
-      for (let pairFace = 1; pairFace <= 6; pairFace++) {
-        if (threeFace !== pairFace && value === threeFace * 3 + pairFace * 2) return true;
-      }
-    }
-    return false;
-  }
-  if (category === "chance") return value >= 5 && value <= 30;
-  if (category === "yatzy") return value === 0 || value === 50;
-  return false;
-}
-
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function isValidHeld(held) {
-  return Array.isArray(held) && held.length === 5 && held.every(value => typeof value === "boolean");
-}
-
-function isValidUndoState(undoState, scores) {
-  if (undoState === null) return true;
-  return isPlainObject(undoState) &&
-    CATS.includes(undoState.cat) &&
-    scores[undoState.cat] !== null &&
-    isValidDice(undoState.dice) &&
-    isValidHeld(undoState.held) &&
-    Number.isInteger(undoState.rollsLeft) && undoState.rollsLeft >= 0 && undoState.rollsLeft <= 2 &&
-    Number.isSafeInteger(undoState.prevBest) && undoState.prevBest >= 0 &&
-    typeof undoState.prevNewBest === "boolean";
-}
-
-function validateSavedGame(saved) {
-  if (!isPlainObject(saved) || !isPlainObject(saved.scores) ||
-      !CATS.every(category => Object.prototype.hasOwnProperty.call(saved.scores, category))) return null;
-
-  const scores = Object.fromEntries(CATS.map(category => {
-    const value = saved.scores[category];
-    return [category, value === null || isValidSavedScore(category, value) ? value : undefined];
-  }));
-  if (Object.values(scores).some(value => value === undefined) ||
-      !isValidDice(saved.dice) ||
-      !isValidHeld(saved.held) ||
-      !Number.isInteger(saved.rollsLeft) || saved.rollsLeft < 0 || saved.rollsLeft > 3 ||
-      typeof saved.rolled !== "boolean" ||
-      (saved.isNewBest !== undefined && typeof saved.isNewBest !== "boolean")) return null;
-
-  const undoState = saved.undoState === undefined ? null : saved.undoState;
-  if (!isValidUndoState(undoState, scores) ||
-      (saved.rolled && saved.rollsLeft > 2) ||
-      (!saved.rolled && saved.rollsLeft !== 3) ||
-      (!saved.rolled && saved.held.some(Boolean)) ||
-      (undoState !== null && saved.rolled)) return null;
-
-  return {
-    scores,
-    dice: [...saved.dice],
-    held: [...saved.held],
-    rollsLeft: saved.rollsLeft,
-    rolled: saved.rolled,
-    isNewBest: Boolean(saved.isNewBest) && isGameComplete(scores),
-    undoState: undoState ? {
-      ...undoState,
-      dice: [...undoState.dice],
-      held: [...undoState.held]
-    } : null
-  };
-}
-
-function createStorageAdapter(getStorage, onUnavailable) {
-  const fallback = new Map();
-
-  function get(key) {
-    try {
-      const value = getStorage().getItem(key);
-      if (value !== null) {
-        fallback.delete(key);
-        return value;
-      }
-      return fallback.get(key) ?? null;
-    } catch {
-      onUnavailable();
-      return fallback.get(key) ?? null;
-    }
-  }
-
-  function set(key, value) {
-    const text = String(value);
-    try {
-      getStorage().setItem(key, text);
-      fallback.delete(key);
-    } catch {
-      onUnavailable();
-      fallback.set(key, text);
-    }
-  }
-
-  function remove(key) {
-    try {
-      getStorage().removeItem(key);
-      fallback.delete(key);
-    } catch {
-      onUnavailable();
-      fallback.delete(key);
-    }
-  }
-
-  return Object.freeze({ get, set, remove });
-}
-
-let storageWarning = "";
-
-const storage = createStorageAdapter(
-  () => window.localStorage,
-  () => { storageWarning = "Browser storage is unavailable; progress will last only for this session."; }
-);
-
-function readStoredValue(key) {
-  return storage.get(key);
-}
-
-function writeStoredValue(key, value) {
-  storage.set(key, value);
-}
-
-function removeStoredValue(key) {
-  storage.remove(key);
-}
-
-const storedBest = Number(readStoredValue(BEST_KEY));
-let best = Number.isSafeInteger(storedBest) && storedBest >= 0 ? storedBest : 0;
+let best = +localStorage.getItem(BEST_KEY) || 0;
 let isNewBest = false;
 let dice = [1, 1, 1, 1, 1];
 let held = [false, false, false, false, false];
@@ -234,7 +27,7 @@ let rolled = false;
 let rolling = false;
 let undoState = null;
 let scores = Object.fromEntries(CATS.map(c => [c, null]));
-let muted = readStoredValue(MUTE_KEY) === "true";
+let muted = localStorage.getItem(MUTE_KEY) === "true";
 let confirmReset = false;
 let resetTimer = null;
 let audioCtx = null;
@@ -307,35 +100,67 @@ function playTone(freq, duration, type = "sine", gainVal = 0.06) {
 }
 
 function save() {
-  writeStoredValue(SAVE_KEY, JSON.stringify({
-    scores, dice, held, rollsLeft, rolled, isNewBest, undoState
-  }));
-  renderStorageWarning();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      scores, dice, held, rollsLeft, rolled, isNewBest, undoState
+    }));
+  } catch (_) {}
 }
 
 function load() {
-  const stored = readStoredValue(SAVE_KEY);
-  if (stored === null) return;
-
-  let saved;
   try {
-    saved = validateSavedGame(JSON.parse(stored));
-  } catch {
-    saved = null;
-  }
-  if (!saved) {
-    removeStoredValue(SAVE_KEY);
-    if (!storageWarning) storageWarning = "Invalid saved progress was cleared.";
-    return;
-  }
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!s) return;
+    if (s.scores) CATS.forEach(c => {
+      if (typeof s.scores[c] === "number") scores[c] = s.scores[c];
+    });
+    if (Array.isArray(s.dice) && s.dice.length === 5) dice = s.dice;
+    if (Array.isArray(s.held) && s.held.length === 5) held = s.held.map(Boolean);
+    if (typeof s.rollsLeft === "number") rollsLeft = s.rollsLeft;
+    rolled = Boolean(s.rolled);
+    isNewBest = Boolean(s.isNewBest);
+    undoState = s.undoState || null;
+  } catch (_) {}
+}
 
-  scores = saved.scores;
-  dice = saved.dice;
-  held = saved.held;
-  rollsLeft = saved.rollsLeft;
-  rolled = saved.rolled;
-  isNewBest = saved.isNewBest;
-  undoState = saved.undoState;
+function scoreFor(cat, d) {
+  const cnt = Array(7).fill(0);
+  let sum = 0;
+  for (const v of d) { cnt[v]++; sum += v; }
+
+  const idx = UPPER.indexOf(cat);
+  if (idx !== -1) return cnt[idx + 1] * (idx + 1);
+
+  if (cat === "onePair") {
+    for (let i = 6; i >= 1; i--) if (cnt[i] >= 2) return i * 2;
+    return 0;
+  }
+  if (cat === "twoPairs") {
+    const pairs = [];
+    for (let i = 6; i >= 1; i--) if (cnt[i] >= 2) pairs.push(i);
+    return pairs.length >= 2 ? pairs[0] * 2 + pairs[1] * 2 : 0;
+  }
+  if (cat === "threeKind") {
+    for (let i = 6; i >= 1; i--) if (cnt[i] >= 3) return i * 3;
+    return 0;
+  }
+  if (cat === "fourKind") {
+    for (let i = 6; i >= 1; i--) if (cnt[i] >= 4) return i * 4;
+    return 0;
+  }
+  if (cat === "smallStraight") return [1, 2, 3, 4, 5].every(n => cnt[n] === 1) ? 15 : 0;
+  if (cat === "largeStraight") return [2, 3, 4, 5, 6].every(n => cnt[n] === 1) ? 20 : 0;
+  if (cat === "fullHouse") {
+    let t = 0, p = 0;
+    for (let i = 1; i <= 6; i++) {
+      if (cnt[i] === 3) t = i;
+      if (cnt[i] === 2) p = i;
+    }
+    return t && p ? t * 3 + p * 2 : 0;
+  }
+  if (cat === "chance") return sum;
+  if (cat === "yatzy") return cnt.some(n => n === 5) ? 50 : 0;
+  return 0;
 }
 
 function getBestOpenCategory(pointsByCategory = null) {
@@ -401,7 +226,6 @@ function renderDice(popIndex = -1) {
       dieFaces[i].innerHTML = createDieSVG(value, i);
       renderedValues[i] = value;
     }
-    el.setAttribute("aria-label", `Die ${i + 1}, showing ${value}${isHeld ? ", held" : ""}`);
     if (renderedHeld[i] !== isHeld) {
       el.classList.toggle("held", isHeld);
       el.setAttribute("aria-pressed", String(isHeld));
@@ -436,16 +260,13 @@ function renderBonusPreview(previewCat = null) {
     : 0;
   const shownUpper = baseUpper + addPts;
   const reached = shownUpper >= 63;
-  const bonusBar = $("bonusBar");
 
   $("bonusText").textContent = reached
     ? `${shownUpper} / 63`
     : `${shownUpper} / 63 (${63 - shownUpper} left)`;
-  bonusBar.setAttribute("aria-valuenow", String(Math.min(63, shownUpper)));
-  bonusBar.setAttribute("aria-valuetext", `${shownUpper} of 63 upper-section points`);
-  bonusBar.querySelector("div").style.width = Math.min(100, Math.round(shownUpper / 63 * 100)) + "%";
-  bonusBar.classList.toggle("ok", reached);
-  bonusBar.classList.toggle("preview", addPts > 0 && !reached);
+  $("bonusBar").querySelector("div").style.width = Math.min(100, Math.round(shownUpper / 63 * 100)) + "%";
+  $("bonusBar").classList.toggle("ok", reached);
+  $("bonusBar").classList.toggle("preview", addPts > 0 && !reached);
 }
 
 function renderScorecard() {
@@ -461,14 +282,7 @@ function renderScorecard() {
     const isDone = scores[c] !== null;
     row.classList.toggle("done", isDone);
     row.classList.toggle("best-pick", !isDone && c === bestCat);
-    const choice = row.querySelector(".score-choice");
-    choice.disabled = isDone || !rolled || rolling;
-    choice.setAttribute("aria-disabled", isDone || !rolled || rolling ? "true" : "false");
-    choice.setAttribute("aria-label", `${choice.textContent}: ${
-      isDone ? `${scores[c]} points, already scored` :
-      rolled ? `${pointsByCategory[c]} points, select to score` :
-      "not available until dice are rolled"
-    }`);
+    row.setAttribute("aria-disabled", isDone || !rolled || rolling ? "true" : "false");
 
     if (isDone) {
       cell.textContent = scores[c];
@@ -479,23 +293,23 @@ function renderScorecard() {
     }
   }
 
-  const bonus = getUpperBonus(upperSum);
+  const bonus = upperSum >= 63 ? 50 : 0;
   total += bonus;
   $("s-bonus").textContent = bonus;
   renderBonusPreview(null);
   $("total").textContent = total;
 
-  if (shouldUpdateBest(scores, total, best)) {
+  if (total > best) {
     best = total;
     isNewBest = true;
-    writeStoredValue(BEST_KEY, best);
+    localStorage.setItem(BEST_KEY, best);
   }
   $("best").textContent = isNewBest && best > 0 ? `New Best: ${best}` : `Best: ${best}`;
   renderSummary(upperSum, bonus, total);
 }
 
 function renderSummary(upperSum, bonus, total) {
-  const over = isGameComplete(scores);
+  const over = CATS.every(c => scores[c] !== null);
   const box = $("summary");
   if (!over) {
     box.classList.add("hidden");
@@ -528,7 +342,7 @@ function renderSoundBtn() {
 }
 
 function renderUI() {
-  const over = isGameComplete(scores);
+  const over = CATS.every(c => scores[c] !== null);
   $("undoBtn").classList.toggle("hidden", !undoState || rolling);
   $("undoBtn").disabled = !undoState || rolling;
   renderSoundBtn();
@@ -538,7 +352,6 @@ function renderUI() {
     $("rollBtn").textContent = "New Game";
     $("rollBtn").disabled = false;
     $("rollBtn").onclick = () => startFreshGame();
-    renderStorageWarning();
     return;
   }
 
@@ -553,15 +366,6 @@ function renderUI() {
   } else {
     $("info").textContent = "No rolls left — pick a category";
   }
-  renderStorageWarning();
-}
-
-function renderStorageWarning() {
-  if (!storageWarning) return;
-  const info = $("info");
-  if (info && !info.textContent.includes(storageWarning)) {
-    info.textContent += ` • ${storageWarning}`;
-  }
 }
 
 function randomFaceExcluding(current) {
@@ -571,11 +375,6 @@ function randomFaceExcluding(current) {
 }
 
 function runRollAnimation(duration = 620) {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    dice = dice.map((value, index) => held[index] ? value : Math.floor(Math.random() * 6) + 1);
-    return Promise.resolve();
-  }
-
   return new Promise(resolve => {
     const start = performance.now();
     let lastSwap = 0;
@@ -609,7 +408,6 @@ function runRollAnimation(duration = 620) {
 
 async function roll() {
   if (rolling || rollsLeft <= 0) return;
-  const returnFocusToRoll = document.activeElement?.id === "rollBtn";
   clearResetConfirm();
   undoState = null;
   rolling = true;
@@ -627,23 +425,15 @@ async function roll() {
   renderScorecard();
   renderUI();
   save();
-  if (rollsLeft === 0) {
-    document.querySelector("tr.row:not(.done) .score-choice:not(:disabled)")?.focus();
-  } else if (returnFocusToRoll) {
-    $("rollBtn").focus();
-  }
 }
 
 function pickCat(c) {
   if (rolling || !rolled || scores[c] !== null) return;
-  const returnFocusToRoll = document.activeElement?.classList.contains("score-choice");
-  const categoryLabel = $("s-" + c).parentElement.querySelector(".score-choice").textContent;
-  const points = scoreFor(c, dice);
   clearResetConfirm();
   undoState = {
     cat: c, dice: [...dice], held: [...held], rollsLeft, prevBest: best, prevNewBest: isNewBest
   };
-  scores[c] = points;
+  scores[c] = scoreFor(c, dice);
   held = [false, false, false, false, false];
   rollsLeft = 3;
   rolled = false;
@@ -651,17 +441,11 @@ function pickCat(c) {
   renderDice();
   renderScorecard();
   renderUI();
-  $("info").textContent = isGameComplete(scores)
-    ? `${categoryLabel} scored ${points} points. Game over — final score: ${$("total").textContent}`
-    : `${categoryLabel} scored ${points} points. Roll again or undo.`;
-  renderStorageWarning();
-  if (returnFocusToRoll) $("rollBtn").focus();
   save();
 }
 
 function undo() {
   if (!undoState || rolling) return;
-  const returnFocusToCategory = document.activeElement?.id === "undoBtn";
   clearResetConfirm();
   const u = undoState;
   scores[u.cat] = null;
@@ -670,7 +454,7 @@ function undo() {
   rollsLeft = u.rollsLeft;
   best = u.prevBest;
   isNewBest = u.prevNewBest;
-  writeStoredValue(BEST_KEY, best);
+  localStorage.setItem(BEST_KEY, best);
   rolled = true;
   undoState = null;
   playTone(340, 0.07, "triangle", 0.05);
@@ -678,9 +462,6 @@ function undo() {
   renderScorecard();
   renderUI();
   save();
-  if (returnFocusToCategory) {
-    document.querySelector(`tr.row[data-c="${u.cat}"] .score-choice:not(:disabled)`)?.focus();
-  }
 }
 
 function startFreshGame() {
@@ -693,7 +474,7 @@ function startFreshGame() {
   rolled = false;
   isNewBest = false;
   undoState = null;
-  removeStoredValue(SAVE_KEY);
+  localStorage.removeItem(SAVE_KEY);
   renderDice();
   renderScorecard();
   renderUI();
@@ -718,25 +499,30 @@ function handleResetClick() {
 
 function toggleSound() {
   muted = !muted;
-  writeStoredValue(MUTE_KEY, String(muted));
+  localStorage.setItem(MUTE_KEY, String(muted));
   renderSoundBtn();
-  renderStorageWarning();
   if (!muted) playTone(520, 0.06, "sine", 0.05);
 }
 
 function moveCategoryFocus(delta) {
-  const choices = [...document.querySelectorAll("tr.row:not(.done) .score-choice:not(:disabled)")];
-  if (!choices.length) return;
-  const activeIdx = choices.indexOf(document.activeElement);
+  const rows = [...document.querySelectorAll("tr.row")].filter(r => !r.classList.contains("done"));
+  if (!rows.length) return;
+  const activeIdx = rows.indexOf(document.activeElement);
   const nextIdx = activeIdx === -1
-    ? (delta > 0 ? 0 : choices.length - 1)
-    : (activeIdx + delta + choices.length) % choices.length;
-  choices[nextIdx].focus();
+    ? (delta > 0 ? 0 : rows.length - 1)
+    : (activeIdx + delta + rows.length) % rows.length;
+  rows[nextIdx].focus();
 }
 
 document.querySelectorAll("tr.row").forEach(r => {
   const cat = r.dataset.c;
-  r.querySelector(".score-choice").onclick = () => pickCat(cat);
+  r.onclick = () => pickCat(cat);
+  r.onkeydown = e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      pickCat(cat);
+    }
+  };
   r.onmouseenter = () => {
     if (scores[cat] === null && UPPER.includes(cat) && rolled && !rolling) {
       r.classList.add("preview-bonus");
@@ -747,13 +533,13 @@ document.querySelectorAll("tr.row").forEach(r => {
     r.classList.remove("preview-bonus");
     renderBonusPreview(null);
   };
-  r.onfocusin = () => {
+  r.onfocus = () => {
     if (scores[cat] === null && UPPER.includes(cat) && rolled && !rolling) {
       r.classList.add("preview-bonus");
       renderBonusPreview(cat);
     }
   };
-  r.onfocusout = () => {
+  r.onblur = () => {
     r.classList.remove("preview-bonus");
     renderBonusPreview(null);
   };
@@ -765,10 +551,9 @@ $("soundBtn").onclick = toggleSound;
 
 document.addEventListener("keydown", e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  const isInteractiveTarget = e.target.closest("button, [role='button'], a, input, select, textarea");
-  if (e.code === "Space" && !isInteractiveTarget) {
+  if (e.code === "Space" && document.activeElement?.getAttribute("role") !== "button") {
     e.preventDefault();
-    isGameComplete(scores) ? startFreshGame() : roll();
+    CATS.every(c => scores[c] !== null) ? startFreshGame() : roll();
   } else if (e.key >= "1" && e.key <= "5") {
     toggleHold(+e.key - 1);
   } else if (e.key.toLowerCase() === "z" || e.key === "Backspace") {

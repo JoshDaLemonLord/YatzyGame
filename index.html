@@ -2,71 +2,66 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b3b2b">
   <title>Yatzy</title>
-  <link rel="stylesheet" href="style.css?v=20261207-2">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <main>
-    <div class="panel game-panel">
-      <div class="top-bar">
-        <h1>Yatzy</h1>
-        <button id="soundBtn" class="secondary small" type="button" aria-pressed="false">Sound: On</button>
-      </div>
-      <div id="info" class="info" role="status" aria-live="polite" aria-atomic="true">Roll to start your turn • Rolls left: 3</div>
-      <div id="dice" class="dice" aria-label="Dice"></div>
-      <div class="controls">
-        <button id="rollBtn" type="button">Roll Dice</button>
-        <button id="undoBtn" class="secondary hidden" type="button">Undo</button>
-        <button id="resetBtn" class="secondary" type="button">Restart</button>
-      </div>
-      <div class="hint desktop-hint">Keys: Space = Roll • 1–5 = Hold • Z = Undo • ↑/↓ + Enter = Score</div>
-      <div class="hint mobile-hint">Tap dice to hold • Tap a score to choose it</div>
+  <div class="panel">
+    <div class="top-bar">
+      <h1>Yatzy</h1>
+      <button id="soundBtn" class="secondary small" type="button" aria-pressed="false">Sound: On</button>
     </div>
-
-    <div class="panel score-panel">
-      <div class="top-bar">
-        <h2>Scorecard</h2>
-        <span id="best" class="badge">Best: 0</span>
-      </div>
-      <table>
-        <caption class="visually-hidden">Yatzy score categories, available points, and final scores.</caption>
-        <tr class="sec"><td colspan="2">Upper Section</td></tr>
-        <tr class="row" data-c="ones"><th scope="row"><button class="score-choice" type="button" data-c="ones">Ones</button></th><td id="s-ones">-</td></tr>
-        <tr class="row" data-c="twos"><th scope="row"><button class="score-choice" type="button" data-c="twos">Twos</button></th><td id="s-twos">-</td></tr>
-        <tr class="row" data-c="threes"><th scope="row"><button class="score-choice" type="button" data-c="threes">Threes</button></th><td id="s-threes">-</td></tr>
-        <tr class="row" data-c="fours"><th scope="row"><button class="score-choice" type="button" data-c="fours">Fours</button></th><td id="s-fours">-</td></tr>
-        <tr class="row" data-c="fives"><th scope="row"><button class="score-choice" type="button" data-c="fives">Fives</button></th><td id="s-fives">-</td></tr>
-        <tr class="row" data-c="sixes"><th scope="row"><button class="score-choice" type="button" data-c="sixes">Sixes</button></th><td id="s-sixes">-</td></tr>
-        <tr class="sub">
-          <td>
-            <div class="bonus-head">
-              <span>Upper Bonus (+50)</span>
-              <span id="bonusText">0 / 63</span>
-            </div>
-            <div id="bonusBar" class="progress" role="progressbar" aria-label="Upper bonus" aria-valuemin="0" aria-valuemax="63" aria-valuenow="0"><div></div></div>
-          </td>
-          <td id="s-bonus">0</td>
-        </tr>
-        <tr class="sec"><td colspan="2">Lower Section</td></tr>
-        <tr class="row" data-c="onePair"><th scope="row"><button class="score-choice" type="button" data-c="onePair">One Pair</button></th><td id="s-onePair">-</td></tr>
-        <tr class="row" data-c="twoPairs"><th scope="row"><button class="score-choice" type="button" data-c="twoPairs">Two Pairs</button></th><td id="s-twoPairs">-</td></tr>
-        <tr class="row" data-c="threeKind"><th scope="row"><button class="score-choice" type="button" data-c="threeKind">Three of a Kind</button></th><td id="s-threeKind">-</td></tr>
-        <tr class="row" data-c="fourKind"><th scope="row"><button class="score-choice" type="button" data-c="fourKind">Four of a Kind</button></th><td id="s-fourKind">-</td></tr>
-        <tr class="row" data-c="smallStraight"><th scope="row"><button class="score-choice" type="button" data-c="smallStraight">Small Straight (1-2-3-4-5)</button></th><td id="s-smallStraight">-</td></tr>
-        <tr class="row" data-c="largeStraight"><th scope="row"><button class="score-choice" type="button" data-c="largeStraight">Large Straight (2-3-4-5-6)</button></th><td id="s-largeStraight">-</td></tr>
-        <tr class="row" data-c="fullHouse"><th scope="row"><button class="score-choice" type="button" data-c="fullHouse">Full House</button></th><td id="s-fullHouse">-</td></tr>
-        <tr class="row" data-c="chance"><th scope="row"><button class="score-choice" type="button" data-c="chance">Chance</button></th><td id="s-chance">-</td></tr>
-        <tr class="row" data-c="yatzy"><th scope="row"><button class="score-choice" type="button" data-c="yatzy">Yatzy</button></th><td id="s-yatzy">-</td></tr>
-        <tr class="total"><td>Total</td><td id="total">0</td></tr>
-      </table>
-      <div id="summary" class="summary hidden" aria-live="polite"></div>
+    <div id="info" class="info" aria-live="polite">Roll to start your turn • Rolls left: 3</div>
+    <div id="dice" class="dice"></div>
+    <div class="controls">
+      <button id="rollBtn" type="button">Roll Dice</button>
+      <button id="undoBtn" class="secondary hidden" type="button">Undo</button>
+      <button id="resetBtn" class="secondary" type="button">Restart</button>
     </div>
-  </main>
+    <div class="hint">Keys: Space = Roll • 1–5 = Hold • Z = Undo • ↑/↓ + Enter = Score</div>
+  </div>
 
-  <footer>2026 • JoshDaLemonLord</footer>
+  <div class="panel">
+    <div class="top-bar">
+      <h2>Scorecard</h2>
+      <span id="best" class="badge">Best: 0</span>
+    </div>
+    <table>
+      <tr class="sec"><td colspan="2">Upper Section</td></tr>
+      <tr class="row" data-c="ones" tabindex="0"><td>Ones</td><td id="s-ones">-</td></tr>
+      <tr class="row" data-c="twos" tabindex="0"><td>Twos</td><td id="s-twos">-</td></tr>
+      <tr class="row" data-c="threes" tabindex="0"><td>Threes</td><td id="s-threes">-</td></tr>
+      <tr class="row" data-c="fours" tabindex="0"><td>Fours</td><td id="s-fours">-</td></tr>
+      <tr class="row" data-c="fives" tabindex="0"><td>Fives</td><td id="s-fives">-</td></tr>
+      <tr class="row" data-c="sixes" tabindex="0"><td>Sixes</td><td id="s-sixes">-</td></tr>
+      <tr class="sub">
+        <td>
+          <div class="bonus-head">
+            <span>Upper Bonus (+50)</span>
+            <span id="bonusText">0 / 63</span>
+          </div>
+          <div id="bonusBar" class="progress"><div></div></div>
+        </td>
+        <td id="s-bonus">0</td>
+      </tr>
+      <tr class="sec"><td colspan="2">Lower Section</td></tr>
+      <tr class="row" data-c="onePair" tabindex="0"><td>One Pair</td><td id="s-onePair">-</td></tr>
+      <tr class="row" data-c="twoPairs" tabindex="0"><td>Two Pairs</td><td id="s-twoPairs">-</td></tr>
+      <tr class="row" data-c="threeKind" tabindex="0"><td>Three of a Kind</td><td id="s-threeKind">-</td></tr>
+      <tr class="row" data-c="fourKind" tabindex="0"><td>Four of a Kind</td><td id="s-fourKind">-</td></tr>
+      <tr class="row" data-c="smallStraight" tabindex="0"><td>Small Straight (1-2-3-4-5)</td><td id="s-smallStraight">-</td></tr>
+      <tr class="row" data-c="largeStraight" tabindex="0"><td>Large Straight (2-3-4-5-6)</td><td id="s-largeStraight">-</td></tr>
+      <tr class="row" data-c="fullHouse" tabindex="0"><td>Full House</td><td id="s-fullHouse">-</td></tr>
+      <tr class="row" data-c="chance" tabindex="0"><td>Chance</td><td id="s-chance">-</td></tr>
+      <tr class="row" data-c="yatzy" tabindex="0"><td>Yatzy</td><td id="s-yatzy">-</td></tr>
+      <tr class="total"><td>Total</td><td id="total">0</td></tr>
+    </table>
+    <div id="summary" class="summary hidden"></div>
+  </div>
+
+  <footer>2026 • Joshua Rollo</footer>
+
   <script src="script.js"></script>
 </body>
 </html>
